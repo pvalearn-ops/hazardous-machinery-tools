@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1565C0">
+<title>危險性機械攜帶工具</title>
+<style>
+  :root{
+    --primary:#1565C0; --primary-dark:#0D47A1; --accent:#FF6F00;
+    --bg:#F3F5F7; --card:#FFFFFF; --result-bg:#EAF2FB;
+    --red:#D32F2F; --blue:#1565C0; --text:#212121; --muted:#7B8794;
+    --label:#546E7A; --pass:#2E7D32; --fail:#C62828; --divider:#EDF1F4;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:var(--bg); color:var(--text);
+    overscroll-behavior-y:none;
+  }
+  .app{max-width:560px; margin:0 auto; min-height:100vh; min-height:100dvh;
+       display:flex; flex-direction:column; background:var(--bg);
+       box-shadow:0 0 24px rgba(0,0,0,.06);}
+  /* ---------- top bar ---------- */
+  .topbar{position:sticky; top:0; z-index:30; background:var(--primary);
+    color:#fff; display:flex; align-items:center; height:56px; padding:0 8px;
+    box-shadow:0 2px 6px rgba(0,0,0,.18);}
+  .topbar .back{width:44px; height:56px; display:flex; align-items:center; justify-content:center;
+    font-size:30px; font-weight:bold; cursor:pointer; background:none; border:none; color:#fff; flex:0 0 auto;}
+  .topbar .back.hidden{visibility:hidden;}
+  .topbar .title{font-size:20px; font-weight:bold; margin-left:4px;}
+  /* ---------- screens ---------- */
+  .screen{display:none; flex:1; flex-direction:column;}
+  .screen.active{display:flex;}
+  .scroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px;}
+  .footer{background:#fff; border-top:1px solid #e3e8ec; padding:12px; display:flex; gap:10px;}
+  /* ---------- header (home) ---------- */
+  .home-header{background:linear-gradient(135deg,#1565C0,#0D47A1); color:#fff;
+    border-radius:14px; padding:26px 22px; margin-bottom:18px; box-shadow:0 3px 10px rgba(13,71,161,.28);}
+  .home-header .ico{font-size:34px; line-height:1;}
+  .home-header h1{font-size:23px; margin:8px 0 0; font-weight:800;}
+  .home-header .sub{font-size:13px; margin-top:4px; color:rgba(255,255,255,.82);}
+  /* ---------- menu card ---------- */
+  .menu-card{display:flex; align-items:center; background:var(--card); border-radius:14px;
+    padding:16px; margin-bottom:14px; box-shadow:0 1px 4px rgba(0,0,0,.08); cursor:pointer;
+    border:1px solid #eef1f4; transition:transform .06s, box-shadow .12s;}
+  .menu-card:active{transform:scale(.985); box-shadow:0 3px 10px rgba(0,0,0,.12);}
+  .menu-card .badge{width:52px; height:52px; border-radius:50%; display:flex; align-items:center;
+    justify-content:center; font-size:24px; flex:0 0 auto;}
+  .menu-card .accent{width:4px; height:40px; border-radius:2px; margin:0 12px;}
+  .menu-card .texts{flex:1; min-width:0;}
+  .menu-card .texts .t{font-size:18px; font-weight:bold; color:#1F2933;}
+  .menu-card .texts .s{font-size:12.5px; color:var(--muted); margin-top:2px;}
+  .menu-card .chev{font-size:28px; font-weight:bold; padding-left:8px;}
+  /* ---------- cards & inputs ---------- */
+  .card{background:var(--card); border-radius:14px; padding:18px; margin-bottom:14px;
+    box-shadow:0 1px 4px rgba(0,0,0,.07); border:1px solid #eef1f4;}
+  .card.result{background:var(--result-bg); border-color:#d7e6f7;}
+  .card-title{font-size:15px; font-weight:bold; color:var(--primary); margin:0 0 2px;}
+  .note-banner{display:inline-block; background:#FFF3D6; color:#8A6D00; font-weight:bold;
+    font-size:13px; padding:6px 12px; border-radius:8px; margin-bottom:12px;}
+  .row{display:flex; align-items:center; margin-top:12px; gap:4px;}
+  .row:first-of-type{margin-top:8px;}
+  .row .lbl{flex:1; font-size:15px; color:var(--label); white-space:pre-line;}
+  .row .unit{width:40px; font-size:13px; color:var(--muted); margin-left:8px; flex:0 0 auto;}
+  input[type=text], input[type=number], select{
+    font-size:16px; padding:9px 10px; border:1px solid #cfd8dc; border-radius:8px;
+    background:#fff; color:var(--red); font-weight:bold; width:120px; text-align:right;
+    font-family:inherit;}
+  select{color:#1F2933; text-align:left; width:auto; min-width:120px; font-weight:600;}
+  input:focus, select:focus{outline:none; border-color:var(--primary); box-shadow:0 0 0 2px rgba(21,101,192,.15);}
+  input.center{text-align:center;}
+  input.break-ok{color:var(--red);} input.break-nomat{color:var(--blue);}
+  .readonly-val{width:120px; text-align:right; color:var(--blue); font-weight:bold; font-size:16px;}
+  /* ---------- buttons ---------- */
+  button.btn{font-family:inherit; font-weight:bold; border:none; border-radius:10px; cursor:pointer;
+    font-size:17px; padding:0 14px;}
+  .btn-primary{background:var(--primary); color:#fff; height:54px;}
+  .btn-primary:active{background:var(--primary-dark);}
+  .btn-secondary{background:#E8EEF5; color:var(--primary); border:1px solid #cddcee; font-size:15px;}
+  .btn-secondary:disabled{opacity:.45; cursor:not-allowed;}
+  .btn-full{width:100%;}
+  .btn-sm{height:44px;}
+  .mini{height:40px; min-width:44px; padding:0 12px; font-size:16px;}
+  /* ---------- formula & result text ---------- */
+  .formula{font-size:13.5px; color:#5a6b78; line-height:1.5;}
+  .result-val{font-size:20px; font-weight:bold; color:var(--blue); margin-top:2px; white-space:pre-line;}
+  .check{display:none; color:#fff; font-weight:bold; font-size:14px; padding:5px 14px; border-radius:8px; margin-left:12px;}
+  .check.pass{background:var(--pass); display:inline-block;}
+  .check.fail{background:var(--fail); display:inline-block;}
+  .badge-res{display:none; color:#fff; font-weight:bold; font-size:13px; padding:4px 12px; border-radius:8px;}
+  .badge-res.pass{background:var(--pass); display:inline-block;}
+  .badge-res.fail{background:var(--fail); display:inline-block;}
+  /* result rows (hook) */
+  .res-row{display:flex; align-items:center; padding:5px 0;}
+  .res-row .rl{flex:1; font-size:14px; color:#546E7A;}
+  .res-row .rv{width:110px; text-align:right; font-size:16px; font-weight:bold; color:var(--primary);}
+  .res-row .ru{width:60px; font-size:12px; color:#78909C; margin-left:8px;}
+  .hook-img{width:100%; height:150px; object-fit:contain; margin-top:10px;}
+  .divline{height:1px; background:var(--divider); margin:14px 0 10px;}
+  .inline-plus{font-size:18px; padding:0 6px;}
+  /* ---------- table (radius) ---------- */
+  table.grid{width:100%; border-collapse:separate; border-spacing:4px; margin-top:8px;}
+  table.grid td{vertical-align:middle;}
+  table.grid td.h{font-size:15px; color:var(--label); white-space:nowrap; padding-right:8px;}
+  table.grid td.num{text-align:center; font-weight:bold; color:var(--primary);}
+  table.grid input{width:100%; text-align:center;}
+  .chk{display:flex; align-items:center; gap:8px; margin-top:10px; font-size:15px; color:var(--text);}
+  .chk input{width:auto;}
+  /* ---------- Q&A ---------- */
+  .qa-cat{background:#fff; padding:12px 16px; box-shadow:0 1px 3px rgba(0,0,0,.08);}
+  .qa-cat select{width:100%;}
+  .qa-head{font-size:15px; font-weight:bold; color:var(--primary);}
+  .qa-body{margin-top:4px; font-size:16px; line-height:1.6; color:var(--text); word-break:break-word;}
+  .qa-body.ans{font-size:15px;}
+  /* ---------- weight list ---------- */
+  #w_new{color:var(--primary); font-weight:bold; margin-top:10px;}
+  #w_list{margin-top:6px; color:var(--text); line-height:1.6; white-space:pre-wrap; word-break:break-word; font-size:14.5px;}
+  #w_sum{margin-top:8px; color:var(--blue); font-weight:bold; font-size:18px;}
+  /* ---------- modal & toast ---------- */
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center;
+    justify-content:center; z-index:100; padding:24px;}
+  .overlay.show{display:flex;}
+  .modal{background:#fff; border-radius:14px; max-width:400px; width:100%; max-height:80vh;
+    display:flex; flex-direction:column; overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,.3);}
+  .modal h3{margin:0; padding:18px 20px 8px; font-size:18px; color:var(--primary);}
+  .modal .msg{padding:0 20px 8px; white-space:pre-line; line-height:1.6; overflow-y:auto; color:var(--text);}
+  .modal .actions{padding:8px 12px 12px; display:flex; justify-content:flex-end;}
+  .modal .actions button{background:none; border:none; color:var(--primary); font-weight:bold;
+    font-size:16px; padding:10px 18px; cursor:pointer; font-family:inherit; border-radius:8px;}
+  .modal .actions button:active{background:#eef3f9;}
+  /* picker list */
+  .picker-list{overflow-y:auto; padding:4px 0;}
+  .picker-list .item{padding:14px 20px; font-size:16px; cursor:pointer; border-bottom:1px solid #f0f3f6; color:var(--text);}
+  .picker-list .item:active{background:#eef3f9;}
+  .toast{position:fixed; left:50%; bottom:90px; transform:translateX(-50%); z-index:120;
+    background:rgba(40,44,48,.95); color:#fff; padding:14px 18px; border-radius:10px; max-width:88%;
+    font-size:14.5px; line-height:1.6; white-space:pre-line; box-shadow:0 6px 20px rgba(0,0,0,.3);
+    opacity:0; transition:opacity .25s; pointer-events:none;}
+  .toast.show{opacity:1;}
+  .spacer{height:8px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <button class="back" id="backBtn" onclick="goBack()">‹</button>
+    <div class="title" id="barTitle">危險性機械攜帶工具</div>
+  </div>
+
+  <!-- ============ FIRST (home menu) ============ -->
+  <section class="screen" id="s_first">
+    <div class="scroll">
+      <div class="home-header">
+        <div class="ico">🏗️</div>
+        <h1>危險性機械攜帶工具</h1>
+        <div class="sub">起重升降機具　吊掛安全計算</div>
+      </div>
+      <div class="menu-card" onclick="openUrl('http://www.aia.org.tw/')">
+        <div class="badge" style="background:#1565C022">🌐</div>
+        <div class="accent" style="background:#1565C0"></div>
+        <div class="texts"><div class="t">代檢組網站</div><div class="s">危險性機械及設備代行檢查機構聯合網站</div></div>
+        <div class="chev" style="color:#1565C0">›</div>
+      </div>
+      <div class="menu-card" onclick="nav('s_home','計算工具')">
+        <div class="badge" style="background:#00897B22">🧮</div>
+        <div class="accent" style="background:#00897B"></div>
+        <div class="texts"><div class="t">計算工具</div><div class="s">吊鉤・鋼索・荷重・吊鏈 強度計算</div></div>
+        <div class="chev" style="color:#00897B">›</div>
+      </div>
+      <div class="menu-card" onclick="nav('s_question','常見問題')">
+        <div class="badge" style="background:#F57C0022">💬</div>
+        <div class="accent" style="background:#F57C00"></div>
+        <div class="texts"><div class="t">事業單位問題集</div><div class="s">危險性機械/設備 常見問題 Q&amp;A</div></div>
+        <div class="chev" style="color:#F57C00">›</div>
+      </div>
+      <div class="menu-card" onclick="openUrl('https://spring36861.github.io/Form_download/')">
+        <div class="badge" style="background:#6A1B9A22">📄</div>
+        <div class="accent" style="background:#6A1B9A"></div>
+        <div class="texts"><div class="t">文件下載</div><div class="s">危險性機械及設備 表單下載中心</div></div>
+        <div class="chev" style="color:#6A1B9A">›</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOME (計算工具) ============ -->
+  <section class="screen" id="s_home">
+    <div class="scroll">
+      <div class="menu-card" onclick="nav('s_hook','吊鉤強度計算')">
+        <div class="badge" style="background:#1565C022">🪝</div><div class="accent" style="background:#1565C0"></div>
+        <div class="texts"><div class="t">吊鉤強度計算</div><div class="s">梯形斷面 應力・安全係數</div></div>
+        <div class="chev" style="color:#1565C0">›</div>
+      </div>
+      <div class="menu-card" onclick="nav('s_wire','鋼索計算')">
+        <div class="badge" style="background:#00897B22">🪢</div><div class="accent" style="background:#00897B"></div>
+        <div class="texts"><div class="t">鋼索計算</div><div class="s">槽輪效率・實際安全係數</div></div>
+        <div class="chev" style="color:#00897B">›</div>
+      </div>
+      <div class="menu-card" onclick="nav('s_radius','荷重試驗計算')">
+        <div class="badge" style="background:#F57C0022">⚖️</div><div class="accent" style="background:#F57C00"></div>
+        <div class="texts"><div class="t">荷重試驗計算</div><div class="s">額定荷重內插・試驗荷重</div></div>
+        <div class="chev" style="color:#F57C00">›</div>
+      </div>
+      <div class="menu-card" onclick="nav('s_weight','荷重物計算')">
+        <div class="badge" style="background:#6A1B9A22">📦</div><div class="accent" style="background:#6A1B9A"></div>
+        <div class="texts"><div class="t">荷重物計算</div><div class="s">比重・型鋼 重量計算</div></div>
+        <div class="chev" style="color:#6A1B9A">›</div>
+      </div>
+      <div class="menu-card" onclick="nav('s_chain','吊鏈計算')">
+        <div class="badge" style="background:#C2185B22">⛓️</div><div class="accent" style="background:#C2185B"></div>
+        <div class="texts"><div class="t">吊鏈計算</div><div class="s">EN818-7 斷裂荷重・安全係數</div></div>
+        <div class="chev" style="color:#C2185B">›</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOOK 吊鉤強度計算 ============ -->
+  <section class="screen" id="s_hook">
+    <div class="scroll">
+      <div class="card">
+        <button class="btn btn-secondary btn-sm btn-full" onclick="hookPickDb()">帶入吊鉤資料庫</button>
+        <img class="hook-img" id="hookImg" alt="吊鉤斷面示意">
+        <div class="card-title" style="margin-top:10px">基本參數</div>
+        <div class="row"><span class="lbl">額定荷重 Q</span><input type="number" id="h_Q"><span class="unit">kg</span></div>
+        <div class="row"><span class="lbl">鉤喉直徑 d</span><input type="number" id="h_d"><span class="unit">cm</span></div>
+        <div class="card-title" style="margin-top:14px">第一斷面 A-A</div>
+        <div class="row"><span class="lbl">外側寬 B1</span><input type="number" id="h_B1"><span class="unit">cm</span></div>
+        <div class="row"><span class="lbl">內側寬 b1</span><input type="number" id="h_b1"><span class="unit">cm</span></div>
+        <div class="row"><span class="lbl">斷面高 h1</span><input type="number" id="h_h1"><span class="unit">cm</span></div>
+        <div class="card-title" style="margin-top:14px">第二斷面 B-B</div>
+        <div class="row"><span class="lbl">外側寬 B2</span><input type="number" id="h_B2"><span class="unit">cm</span></div>
+        <div class="row"><span class="lbl">內側寬 b2</span><input type="number" id="h_b2"><span class="unit">cm</span></div>
+        <div class="row"><span class="lbl">斷面高 h2</span><input type="number" id="h_h2"><span class="unit">cm</span></div>
+        <div class="card-title" style="margin-top:14px">材質</div>
+        <div class="row"><span class="lbl">抗拉強度 σt</span><input type="number" id="h_tensile" style="width:110px">
+          <button class="btn btn-secondary mini" style="margin-left:6px" onclick="hookMat()">?</button></div>
+        <div class="row"><span class="lbl">安全係數</span><input type="number" id="h_sf"><span class="unit"></span></div>
+      </div>
+      <div class="card result">
+        <div style="display:flex; align-items:center">
+          <span class="card-title" style="flex:1">第一斷面 A-A 檢核</span>
+          <span class="badge-res" id="h_badge1"></span>
+        </div>
+        <div id="h_body1" style="margin-top:6px"></div>
+      </div>
+      <div class="card result">
+        <div style="display:flex; align-items:center">
+          <span class="card-title" style="flex:1">第二斷面 B-B 檢核</span>
+          <span class="badge-res" id="h_badge2"></span>
+        </div>
+        <div id="h_body2" style="margin-top:6px"></div>
+      </div>
+    </div>
+    <div class="footer"><button class="btn btn-primary btn-full" onclick="hookCalc()">計 算</button></div>
+  </section>
+
+  <!-- ============ WIRE 鋼索計算 ============ -->
+  <section class="screen" id="s_wire">
+    <div class="scroll">
+      <div class="card">
+        <div class="card-title">輸入參數</div>
+        <div class="row"><span class="lbl">鋼索直徑</span><input type="number" id="wi_d"><span class="unit">mm</span></div>
+        <div class="row"><span class="lbl">額定荷重</span><input type="number" id="wi_rated"><span class="unit">kg</span></div>
+        <div class="row"><span class="lbl">吊鉤重量</span><input type="number" id="wi_hook"><span class="unit">kg</span></div>
+        <div class="row"><span class="lbl" style="font-size:14px">鋼索斷裂負荷</span>
+          <input type="number" id="wi_break" style="width:88px">
+          <select id="wi_unit" style="min-width:112px; margin-left:6px" onchange="wireUnit()"></select></div>
+        <div class="row"><span class="lbl">鋼索掛數</span><input type="number" id="wi_falls"><span class="unit">條</span></div>
+        <div class="row"><span class="lbl">安全係數</span><input type="number" id="wi_sf"><span class="unit"></span></div>
+        <div class="divline"></div>
+        <div class="row" style="margin-top:0"><span class="lbl">鋼索槽輪效率</span>
+          <span class="result-val" id="wi_eff" style="font-size:18px"></span></div>
+      </div>
+      <div class="card result">
+        <div class="card-title">計算結果</div>
+        <div class="formula" style="margin-top:6px">每條鋼索負荷 ＝（額定荷重＋吊鉤重量）／鋼索掛數</div>
+        <div class="result-val" id="wi_perRope"></div>
+        <div class="formula" style="margin-top:14px">實際安全係數 S ＝（破斷荷重×槽輪效率）／每條鋼索負荷</div>
+        <div style="display:flex; align-items:center; margin-top:2px">
+          <span class="result-val" id="wi_actualSf"></span>
+          <span class="check" id="wi_check"></span>
+        </div>
+      </div>
+    </div>
+    <div class="footer"><button class="btn btn-primary btn-full" onclick="wireCalc()">計 算</button></div>
+  </section>
+
+  <!-- ============ RADIUS 荷重試驗計算 ============ -->
+  <section class="screen" id="s_radius">
+    <div class="scroll">
+      <div class="card">
+        <div class="card-title">荷重表（吊掛點額定荷重）</div>
+        <table class="grid">
+          <tr><td class="h">吊掛點</td><td class="num">1</td><td class="num">2</td></tr>
+          <tr><td class="h">作業半徑(m)</td><td><input type="number" class="center" id="r_R1"></td><td><input type="number" class="center" id="r_R2"></td></tr>
+          <tr><td class="h">荷重(kg)</td><td><input type="number" class="center" id="r_L1"></td><td><input type="number" class="center" id="r_L2"></td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title">選項</div>
+        <select id="r_test" style="width:100%; margin-top:6px" onchange="radiusTest()"></select>
+        <label class="chk"><input type="checkbox" id="r_swap" onchange="radiusSwap()">荷重 &amp; 作業半徑 條件相反</label>
+      </div>
+      <div class="card">
+        <div class="card-title">現場作業半徑及荷重物</div>
+        <div class="row">
+          <span class="lbl" id="r_label1">現場荷重</span>
+          <input type="number" id="r_field" style="width:86px">
+          <span class="inline-plus" id="r_plus">＋</span>
+          <input type="number" id="r_hookField" style="width:78px" placeholder="吊鉤">
+        </div>
+        <div class="divline"></div>
+        <div class="row" style="margin-top:0">
+          <span class="lbl" id="r_label2" style="flex:0 0 auto; padding-right:10px">吊掛作業半徑</span>
+          <span class="result-val" id="r_result" style="flex:1"></span>
+        </div>
+        <div class="formula" style="margin-top:8px">（單位為：m 及 kg）</div>
+      </div>
+    </div>
+    <div class="footer">
+      <button class="btn btn-secondary" style="flex:1" onclick="radiusClear()">清 除</button>
+      <button class="btn btn-primary" style="flex:1.6" onclick="radiusCalc()">計 算</button>
+    </div>
+  </section>
+
+  <!-- ============ WEIGHT 荷重物計算 ============ -->
+  <section class="screen" id="s_weight">
+    <div class="scroll">
+      <div class="card">
+        <div style="display:flex; align-items:center">
+          <span class="card-title" style="flex:1">類型與材質</span>
+          <button class="btn btn-secondary mini" onclick="weightHelp()">?</button>
+        </div>
+        <select id="w_type" style="width:100%; margin-top:4px" onchange="weightType()"></select>
+        <div style="display:flex; gap:6px; margin-top:10px">
+          <button class="btn btn-secondary btn-sm" style="flex:1" id="w_btnHBeam" onclick="weightPickHBeam()">H型鋼</button>
+          <button class="btn btn-secondary btn-sm" style="flex:1" id="w_btnMaterial" onclick="weightPickMaterial()">材質</button>
+          <button class="btn btn-secondary btn-sm" style="flex:1" onclick="weightCustom()">自訂</button>
+        </div>
+        <div class="row"><span class="lbl">單位重量 / 比重</span><input type="number" id="w_unit" style="width:110px">
+          <span class="unit" id="w_unitLabel" style="width:56px">kg/m^3</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">尺寸</div>
+        <div class="row" id="w_rowCircle"><span class="lbl">圓直徑 (m)</span><input type="number" id="w_circle" style="width:130px"></div>
+        <div class="row" id="w_rowLen"><span class="lbl">長 (m)</span><input type="number" id="w_len" style="width:130px"></div>
+        <div class="row" id="w_rowWid"><span class="lbl">寬 (m)</span><input type="number" id="w_wid" style="width:130px"></div>
+        <div class="row" id="w_rowHei"><span class="lbl">高 (m)</span><input type="number" id="w_hei" style="width:130px"></div>
+        <div class="row" id="w_rowQty"><span class="lbl">數量</span><input type="number" id="w_qty" style="width:130px"></div>
+      </div>
+      <div class="card result">
+        <div class="card-title">計算結果</div>
+        <div style="display:flex; gap:6px; margin-top:6px">
+          <button class="btn btn-secondary btn-sm" style="flex:1" onclick="weightSum()">加總</button>
+          <button class="btn btn-secondary btn-sm" style="flex:1" onclick="weightDelete()">刪(單項)</button>
+          <button class="btn btn-secondary btn-sm" style="flex:1" onclick="weightClearAll()">清除</button>
+        </div>
+        <div id="w_new"></div>
+        <div id="w_list"></div>
+        <div id="w_sum"></div>
+      </div>
+    </div>
+    <div class="footer"><button class="btn btn-primary btn-full" onclick="weightCalc()">計 算</button></div>
+  </section>
+
+  <!-- ============ CHAIN 吊鏈計算 ============ -->
+  <section class="screen" id="s_chain">
+    <div class="scroll">
+      <div class="note-banner">吊鏈斷裂荷重參考 EN818-7</div>
+      <div class="card">
+        <div class="card-title">輸入參數</div>
+        <div class="row"><span class="lbl">主吊額定荷重  Q</span><input type="number" id="c_rated" style="width:110px"><span class="unit" style="width:36px">kg</span></div>
+        <div class="row"><span class="lbl">主吊吊鉤重量  g</span><input type="number" id="c_hook" style="width:110px"><span class="unit" style="width:36px">kg</span></div>
+        <div class="row"><span class="lbl">吊鏈直徑  d</span><select id="c_dia" style="width:110px" onchange="chainDia()"></select><span class="unit" style="width:36px">mm</span></div>
+        <div class="row"><span class="lbl">吊鏈斷裂荷重  ft</span><span class="readonly-val" id="c_break"></span><span class="unit" style="width:36px">kg</span></div>
+        <div class="row"><span class="lbl">吊鏈掛數  N</span><input type="number" id="c_falls" style="width:110px"><span class="unit" style="width:36px">掛</span></div>
+        <div class="row"><span class="lbl">安全係數  SF</span><input type="number" id="c_sf" style="width:110px"><span class="unit" style="width:36px"></span></div>
+      </div>
+      <div class="card result">
+        <div class="card-title">計算結果</div>
+        <div class="formula" style="margin-top:6px">每條吊鏈負荷 P ＝（Q＋g）／N</div>
+        <div class="result-val" id="c_perChain"></div>
+        <div class="formula" style="margin-top:14px">吊鏈安全係數 S ＝ Ft／P</div>
+        <div style="display:flex; align-items:center; margin-top:2px">
+          <span class="result-val" id="c_sfResult"></span>
+          <span class="check" id="c_check"></span>
+        </div>
+      </div>
+    </div>
+    <div class="footer"><button class="btn btn-primary btn-full" onclick="chainCalc()">計 算</button></div>
+  </section>
+
+  <!-- ============ QUESTION 常見問題 ============ -->
+  <section class="screen" id="s_question">
+    <div class="qa-cat"><div class="card-title" style="margin-bottom:6px">分類</div>
+      <select id="q_cat" onchange="qCat()"></select></div>
+    <div class="scroll">
+      <div class="card">
+        <div class="qa-head"><span>Q</span> <span id="q_qn"></span></div>
+        <div class="qa-body" id="q_q"></div>
+      </div>
+      <div class="card result">
+        <div class="qa-head"><span>A</span> <span id="q_an"></span></div>
+        <div class="qa-body ans" id="q_a"></div>
+      </div>
+    </div>
+    <div class="footer">
+      <button class="btn btn-secondary" style="flex:1" onclick="qPrev()">◀ 上一筆</button>
+      <button class="btn btn-primary" style="flex:1" onclick="qNext()">下一筆 ▶</button>
+    </div>
+  </section>
+</div>
+
+<!-- dialog / picker overlay -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeDialog()">
+  <div class="modal" id="modal"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== data embedded ===================== */
+const FAQ_DATA = {"categories":[{"name":"行政組","q":["請問該如何申請危險性機械或設備檢查?","檢查規費繳交方式有哪幾種？","請問收到逾期未檢的通知單，現在要提出申請檢查該如何辦理？","危險性機械或設備已逾使用有效期限，是否可延後檢查﹖","没有收到通知申請之「第一次檢查通知書」該怎麼辦？","定期檢查可以提早在有效期限屆滿多久前申請﹖","危險性機械或設備檢查不合格申請復查，要繳交多少費用﹖","如申請於星期六、星期日等休息日檢查危險性機械或設備檢查，要再增繳檢查費用嗎","危險性機械或設備檢查之合格證(明)遺失或破損，申請補發要繳交多少費用﹖","申請補發危險性設備檢查之熔接、構造明細表，要繳交多少費用﹖","危險性機械或設備轉讓時，應由買方辦理或賣方辦理？","我的合格證欄位簽滿了怎麼辦？換發需要費用嗎？","閱覽及複製危險性機械或設備檢查資料要繳交多少費用﹖","請問匯票或支票已寄出，何時可以收到檢查費收據？","請問我的檢查費收據遺失了該怎麼辦？","請問如何辦理檢查費退費？","請問我們公司没收到檢查排程通知書？","請問所申請的定期檢查案件排那一天來檢查，幾點會到？","代檢員尚未告知檢查時間，是否有應行準備事項。","如果臨時要改檢查時間，可以嗎？","檢查執照多久發下來？","我要怎麼知道所申請的危險性機械或設備檢查合不合格？","請問影印危險性機械或設備檢查相關文件要如何辦理？"],"a":["<p> \t1.定期檢查只需要填寫申請書以及繳交檢查規費即可。&nbsp; </p> <p> \t2.熔接、構造、竣工、使用、變更、重新及既有機械設備檢查除了申請書及規費外，請參考「檢附資料一覽表」(可至檔案下載區下載)依規定檢附資料。&nbsp; </p> <p> \t3.相關申請書、「檢附資料一覽表」及各項檢查規費可上代檢機構共同網站:http://ww w.aia.org.tw下載。&nbsp; </p> <p> \t4.亦可致電各轄區代檢機構，索取(傳真)空白申請書。 </p>","檢查規費可以使用郵局匯票、現金或即期支票（申請日當天）連同本申請書於合格證有效期限屆滿前一個月(或以上)郵寄各轄區代檢機構。※匯票、支票受款人請寫：勞動部職業安全衛生署。","與一般申請定期檢查程序一樣，可是因機具設備已逾有效期限，故請儘速將申請書填妥後連同檢查費用寄到本會或親至協會臨櫃掛件辦理，收件無誤後，協會排程專員會儘快排定受檢日，以符合使用規定。","不可以，請儘快向所屬轄區代檢機構提出申請完成檢查。如遲未提出申請檢查合格，代檢機構將函報檢查機構，經查如發現有逾期未檢情形，將依相關規定處以罰鍰等處理。","與一般申請定期檢查程序一樣，可直接依據合格證(明)上面的資料填寫申請書連同檢查規費，寄到本會或親至協會臨櫃掛件辦理即可。","檢查合格證有效期限屆期前三個月內辦理完竣者，自檢查合格證有效期限屆滿日之次日起算。","依收費標準，檢查不合格申請復查者，依各該條文所定檢查費百分之五十收費。","是的，依收費標準，申請於休息日實施者，依各該條文所定檢查費加收百分之五十。","依收費標準，危險性機械或設備檢查合格證明之補發或換發，每張收費新臺幣一千元。","填具「補換發申請書」後，依收費標準，每張收費新臺幣一千元。","危險性機械或設備轉讓時，應由受讓人向當地檢查機構(現行為代檢機構)申請換發檢查合格證(明)，填具「補換發申請書」、「營利事業登記證影本(用印)」、「讓渡書(如為影本請用印)」、「原檢查合格證(明)正本」等必要文件，每張收費新臺幣一千元。","代檢員於現場檢查合格完竣，會將欄位簽滿之合格證(明)攜回，辦理免費換發新證。","依收費標準，申請危險性機械或設備檢查資料之閱覽，每件次收取費用新臺幣五百元。複製檢查資料者，依勞動部及所屬機關提供政府資訊收費標準規定收取複製費。","請告知機具號碼，請出納查驗後再寄影本。依正常流程，收據在收費人員收件後，經主管安排好行程，會與檢查日期通知單一併寄出，作業時間約一週。","填寫「檢查費收據補發申請書」(請至檔案下載區下載)，填寫公司名稱、機具設備編號等，並蓋上公司章後傳真至協會即可。我們會再補發一份以掛號寄出。","可上代檢機構共同網站下載「退件退費申請書」及背面「收據」頁，依實填妥後，郵寄至協會，確認無誤後即辦退。","請提供貴公司機具或設備編號(13碼或10碼)及公司名稱等資料，經協會查詢電腦系統後，即補寄或補傳真檢查日期通知書。","<p> \t1. 請提供機具或設備編號(13碼或10碼) 及公司名稱資料，以便查詢電腦系統，如係剛申請檢查，案件由排程主管排檢後，即以書面通知那一天檢查，作業時間約一週。 </p> <p> \t&nbsp;2. 檢查時段由代檢員於檢查日前，就會以電話通知貴單位。 </p>","<p> \t1. 以簡訊通知檢查時段(僅對填留聯絡人手機號碼者)。&nbsp; </p> <p> \t2. 應行準備事項請詳閱「檢查日期通知書」。&nbsp; </p> <p> \t3.如再有疑義者請再電詢代檢員。 </p>","檢查日期經約(排)定後如有變更必要，請於約(排)定檢查日三天前與本會取得聯絡，並填寫「檢查日期變更回覆單」，傳真至本會，以利辦理後續變更檢查日期事宜。","危險性機械或設備事前檢查(竣工、既有機械或設備等)合格者，經協會及駐會檢查機構確認後，即完成發證，一般作業時間為自檢查日起算大約1-2週。","代檢員於現場執行定期檢查合格者，即於合格證(明)上簽署有效期限；至於事前檢查合格者，代檢員檢查完後會告知貴單位，於會談紀錄上簽名確認，並於回會後經協會及駐會檢查機構確認後，完成發證。","請先寄送申請函，由代檢人員確認後辦理，依「勞動部及所屬機關提供政府資訊收費標準」規定，複製檢查資料者，收取複製費2元/張。"]},{"name":"機械組","q":["多少噸或型式的起重升降機具才要申請檢查？","固定式起重機變更主機時該辦報備嗎？","移動式起重機變更主機時該辦報備嗎？","固定式起重機變更桁架時該辦何種檢查？","移動式起重機變更桿子(伸臂)時該辦何種檢查？","吊籠變更工作台、吊臂等時該辦何種檢查？","起重升降機具如一段期間內未用時，應該申請何種手續？","起重升降機具如擬再恢復使用時，又應申請何種檢查？","起重升降機具報廢應該申請何種手續？","所申請之起重升降機具事前檢查，審件流程為何？","每年(或每2年)之天車定期檢查，荷重物應如何準備？","移動式起重機定期檢查之荷重物應如何準備？","如貴協會派員來檢查起重機具或吊籠時，本公司無合格資格之危險性機械操作人員，是否可由經驗豐富之老師傅來操作？","危險性機械受檢之其他注意事項指的是？","有關移動式起重機舊桿子移到新的車台應辦理什麼檢查,是讓渡嗎?"],"a":["<p> \t1.固定式起重機：吊升荷重在三公噸以上之固定式起重機或一公噸以上   之斯達卡式起重機。 </p> <p> \t2.移動式起重機：吊升荷重在三公噸以上之移動式起重機。&nbsp; </p> <p> \t3.人字臂起重桿：吊升荷重在三公噸以上之人字臂起重桿。&nbsp; </p> <p> \t4.營建用升降機：設置於營建工地，供營造施工使用之升降機。&nbsp; </p> <p> \t5.營建用提升機：導軌或升降路高度在二十公尺以上之營建用提升機。&nbsp; </p> <p> \t6.吊籠：載人用吊籠。 </p>","<p> \t固定式起重機變更下列各款之一時，應檢附變更部分之圖件，報請檢查機構(現行為代檢機構)備查：&nbsp; </p> <p> \t1.原動機&nbsp; </p> <p> \t2.吊升結構&nbsp; </p> <p> \t3.鋼索或吊鏈&nbsp; </p> <p> \t4.吊鉤、抓斗等吊具&nbsp; </p> <p> \t5.制動裝置 前項變更，如材質、規格及尺寸不變者，不在此限。&nbsp; </p> <p> \t註:經就所檢附書面資料審符者，即發函貴事業單位，予以留供備查。 </p>","<p> \t移動式起重機如擬變更下列各款之一時，應檢附變更部分之圖件，報請檢查機構(現行為代檢機構)備查：&nbsp; </p> <p> \t1.原動機&nbsp; </p> <p> \t2.吊升結構&nbsp; </p> <p> \t3.鋼索或吊鏈&nbsp; </p> <p> \t4.吊鉤、抓斗等吊具&nbsp; </p> <p> \t5.制動裝置 前項變更，如材質、規格及尺寸不變者，不在此限。&nbsp; </p> <p> \t註：經就所檢附書面資料審符者，即發函貴事業單位，予以留供備查。 </p>","變更固定式起重機之桁架、伸臂、腳、塔等構造部分時，應填具變更檢查申請書及變更部分之圖件，向檢查機構(現行為代檢機構)申請變更檢查。 註: 圖及文件等書面資料經審核符合及完成繳費者，排定檢查。","<p> \t變更移動式起重機之伸臂、架台或其他構造部分時，應填具變更檢查申請書及變更部分之圖件，向檢查機構(現為代檢機構)申請變更檢查。&nbsp; </p> <p> \t註: 圖及文件等書面資料經審核符合及完成繳費者，排定檢查。 </p>","<p> \t變更吊籠之工作台、吊臂及其他構造部分、升降裝置、制動裝置、控制裝置、鋼索或吊鏈、固定方式時，應填具變更檢查申請書及變更部分之圖件，向檢查機構(現行為代檢機構)申請變更檢查；前項變更，如材質、規格及尺寸不變者，不在此限。&nbsp; </p> <p> \t註: 圖及文件等書面資料經審核符合及完成繳費者，排定檢查。 </p>","雇主停用危險性機械時，停用期間超過檢查合格證有效期限者，應向檢查機構報備，現行作法為授權代檢機構核備停用，請填具異動報備書(免附合格證明影本)(可上代檢機構共同網站http://ww w.aia.org.tw下載)。","雇主對於停用超過檢查合格證有效期限一年以上之固定式起重機、移動式起重機、吊籠，如擬恢復使用時，應填具「重新檢查申請書」，向檢查機構申請重新檢查，現行作法為授權代檢機構受理重新檢查(申請書可上代檢機構共同網站http://ww w.aia.org.tw下載)。","雇主對於不堪使用或因故擬不再使用之危險性機械或設備，應填具廢用申請書向檢查機構繳銷檢查合格證。 前項危險性機械或設備經辦妥廢用申請者，雇主不得以任何理由申請恢復使用。","申請起重升降機具事前檢查，須經代檢員就所檢附資料審查，符合規定後即排定檢查。","依規定，固定式起重機定期檢查須由事業單位備妥相當額定荷重之100％荷重試驗物及必要之吊掛器具。","依規定，移動式起重機定期檢查須由事業單位備妥相當額定荷重之100％荷重試驗物及必要之吊掛器具。並得依荷重性能表上所載之額定荷重值實施試驗(建議值:為吊升荷重值之1/10)。","不可以，一定要依規定由具合格資格之危險性機械操作人員操作，否則，本協會將依規定判定「程序不符」，再請貴公司申請復檢。","<p> \t1.檢查日期經約(排)定後如有變更必要，請於約(排)定檢查日三天前與本會取得聯絡，並填寫「檢查日期變更回覆單」(如下)，傳真至本會，以利辦理後續變更檢查日期事宜。 </p> <p> \t2.本會按照約定日期派員前往 貴單位檢查時，如係因:該機械未整備妥、未有合格操作人員、未備妥足額之荷重試驗物、檢查不合格等情形時，貴單位應另案申請複檢並繳交50％檢查規費另行約期檢查。&nbsp; </p> <p> \t3.經定期檢查合格之結果報告表，保存於本會，不另寄發，如有需要請逕洽本會辦理寄發。 </p>","1.變更車台須辦理變更檢查。  2.如有所有權移轉的買賣事實，則須辦理讓渡手續。"]},{"name":"設備組","q":["請問有關「危險性機械及設備安全檢查規則」第110條、第132條及第157條之1規定，所稱「常用壓力」為何?","有關第一種壓力容器、高壓氣體特定設備前經熔接檢查、構造檢查合格，但尚未辦理竣工檢查，現擬變更構造者，應申請何種檢查?","鍋爐傳熱面積㎡應如何計算?","第一種壓力容器容量條件範圍為何？","何謂高壓氣體？","請問危險性設備廠內遷移應辦理何種檢查?","有關高壓氣體設備(冷凍設備除外)壓力表最大刻度檢查疑義?","有關冷媒設備設置之壓力表，可否使用電子式壓力偵測裝置，接入微電腦控制盤直接顯示數據 ?","有關「氰丙醇」等混合液體其氣相具氰化氫蒸氣壓下是否屬高壓氣體 ?","危險性設備如一段期間內未用時，應該申請何種手續？","危險性設備報廢應該申請何種手續？","購買新設備安裝該做什麼檢查﹖","所申請之危險性設備事前檢查，審件流程為何？","危險性設備受檢之其他注意事項指的是？","高壓氣體特定設備今年應是內部或外部檢查﹖","鍋爐何種情況須申請重新檢查？"],"a":["<p> \t行政院勞工委員會九十四年二月二日勞安二字第0940004123號函 </p> <p>1.「常用壓力」係指高壓氣體製造設備或消費設備於平時使用狀態下之壓力，該壓力非指單一數值，而為某一壓力範圍，對於該法令通常採取低於最高使用壓力之安全側，業經本會79年12月7日以台79勞安2字第29121號函釋在案。&nbsp; </p> <p>2.「危險性機械及設備安全檢查規則」第110條、第132條及第157條之1規定「得以常用壓力1.5倍以上壓力實施耐壓試驗」，所稱「常用壓力」，係指平時操作，於正常使用狀態下之壓力範圍區間，其使用之最高壓力而言。 </p>","行政院勞工委員會八十七年三月七日台八十七勞安二字第005991號函-第一種壓力容器、高壓氣體特定設備前經熔接檢查、構造檢查合格，尚未辦理竣工檢查，如因變更構造，涉及構造強度之改變及須再熔接施工，則與前核發加蓋熔接檢查及構造檢查合格戳記之明細表記載事項已有不符，該明細表自不再適用，應依危險性機械及設備安全檢查規則相關規定辦理熔接檢查、構造檢查，該設備未涉及變動之部分，檢查機構得依事實酌予免除部分檢查項目。","<p> \t1.傳熱面積之計算：係指一部或全部接觸燃燒氣體等，另一面接觸水、汽水混合物或熱媒之傳熱面，而以其接觸燃燒氣體等之面之面積(㎡)計算之。(依CNS2139鍋爐製造規章之規定)&nbsp; </p> <p> \t2.電熱鍋爐：以電力設備容量二十千瓦相當一平方公尺，按最大輸入電力設備容量換算之面積。 </p>","<p> \t依「危險性機械及設備安全檢查規則」第四條第二款規定，「壓力容器」所指定之容量如下，其管理分類如圖所示：&nbsp; </p> <p> \t1. 最高使用壓力超過每平方公分1 公斤，或內容積超過0.2 立方公尺之第一種壓力容器。&nbsp; </p> <p> \t2. 最高使用壓力超過每平方公分1 公斤，或胴體內徑超過500 公厘，長度超過1,000 公厘之第一種壓力容器。&nbsp; </p> <p> \t3. 以「每平方公分之公斤數」單位表示之最高使用壓力數值與以「立方公尺」單位所表示之內容積數值之乘積，超過0.2 之第一種壓力容器。 </p>","<p> \t「高壓氣體勞工安全規則」第十五條規定：「本規則所稱高壓氣體設備，係指氣體設備中有高壓氣體流通之部分。」而所謂高壓氣體，則在其第二條中規定如下：&nbsp; </p> <p> \t1.在常用溫度下，表壓力（以下簡稱壓力）達每平方公分十公斤以上之壓縮氣體或溫度在攝氏三十五度時之壓力可達每平方公分十公斤以上之壓縮氣體，但不含壓縮乙炔氣。&nbsp; </p> <p> \t2.在常用溫度下，壓力達每平方公分二公斤以上之壓縮乙炔氣，或溫度在攝氏十五度時之壓力可達每平方公分二公斤以上之壓縮乙炔氣。&nbsp; </p> <p> \t3.在常用溫度下，壓力達每平方公分二公斤以上之液化氣體或壓力達每平方公分二公斤時之溫度在攝氏三十五度以下之液化氣體。&nbsp; </p> <p> \t4.前款規定者外，溫度在攝氏三十五度時，壓力超過每平方公分零公斤以上之液化氣體中之液化氰化氫、液化溴甲烷、液化環氧乙烷或其他中央主管機關指定之液化氣體。 </p>","危險性設備鍋爐、第一種壓力容器及高壓氣體特定設備，廠內需遷移裝置地點而重新裝設者，請申請人申請重新檢查及竣工檢查。 依「危險性機械及設備安全檢查規則」第89條、第114條、第138條，均有說明「遷移裝置地點而重新裝設」者應申請重新檢查，而於第91條、第116條、第140條，經重新檢查合格者，檢查機構交付重新明細表一份給申請人，做為重新檢查合格證明，以辦理竣工檢查。 所以是符合「竣工檢查或定期檢查後停用或經禁止使用，擬恢復使用者，其未遷移裝設或遷移至廠內其他位置重新裝設者」，經竣工檢查合格後核發竣工檢查結果報告表並在原檢查合格證上記載檢查日期、檢查結果及註明使用有效期限。 廠內需遷移裝置地點而重新裝設者，申請者均符合重新檢查及竣工檢查要項。","有關高壓氣體設備(冷凍設備除外)壓力表最大刻度檢查疑義  行政院勞工委員會八十七年五月五日台八十七勞安二字第016243號函 有關高壓氣體設備（冷凍設備除外）壓力表其刻度範圍，以可適切測定該設備之常用壓力為範圍，不宜過大或太小。","<p> \t有關冷媒設備設置之壓力表，可否使用電子式壓力偵測裝置，接入微電腦控制盤直接顯示數據 行政院勞工委員會八十七年四月九日台八十七勞安二字第010342號函&nbsp; </p> <p> \t1.計測裝置可否採用電子式應依使用場所、環境並考慮勞工誤判可能造成之影響、雜訊干擾情況、斷訊故障 自動偵測顯示功能之可靠度，及是否應具防爆構造等要求決定，如無法達到安全作業需求，該等計測裝置仍以 採用非電子式之壓力表、溫度表等表計為宜。 </p> <p> \t2.有關貴公司冷媒設備依「危險性機械及設備安全檢查規則」第六條第二項規定，外國進口或於國內依合約約定採用其他國家標準製造之危險性設備，得依中央主管機關認可之外國標準實施檢查。本案相關設備如擬依前述規定辦理，可將採用之製造國相關標準報本會認可後實施。 </p>","<p> \t行政院勞工委員會八六年十月二十日台八十六勞安二字第043405號函&nbsp; </p> <p> \t來函所述氰化氫與丙酮縮合得氰丙醇等之混合液體（未述明其製程操作條件），其中液化氰化氫沸點在攝氏四十度以下，且較丙酮、氰丙醇之沸點低，基於安全考量，依高壓氣體勞工安全規則第二條第四款後段規定已屬高壓氣體狀態，依高壓氣體管理。 </p>","雇主停用危險性設備時，停用期間超過檢查合格證有效期限者，應向檢查機構報備，現行作法為授權代檢機構核備停用，請填具異動報備書(免附合格證明影本)(可上代檢機構共同網站http://ww w.aia.org.tw下載)。","雇主對於不堪使用或因故擬不再使用之危險性機械或設備，應填具廢用申請書向檢查機構繳銷檢查合格證。 前項危險性機械或設備經辦妥廢用申請者，雇主不得以任何理由申請恢復使用。","<p> \t1. 如國內製造也經過構造檢查合格者，申請竣工檢查即可；如構造檢查超過一年時須加申請重新檢查。 </p> <p> \t2. 如從國外購入須做重新及竣工檢查；但高壓氣體容器國外購入只須做重新檢查。 </p>","申請危險性設備事前檢查，須經代檢員就所檢附資料審查，符合規定後即排定檢查。","<p> \t1.檢查日期經約定後如有變更必要，請於約定檢查日三天前與本會取得聯絡，並填寫「檢查日期變更回覆單」傳真或寄回本會，以利辦理後續變更檢查日期事宜。 </p> <p> \t2.本會按照約定日期派員前往貴單位檢查時，如該設備未整備妥、檢查不合格等情形時，貴單位應另案申請複檢並繳交50％檢查規費另行約期檢查。&nbsp; </p> <p> \t3.經定期檢查合格之結果報告表，保存於本會，不另寄發，如有需要請逕洽本會辦理寄發。 </p>","依規定，竣工檢查後二年內應內部檢查一次，之後每三年內部檢查1次。","<p> \t鍋爐有下列各款情事之一者，應由所有人或雇主向檢查機構申請重新檢查：&nbsp; </p> <p> \t1.從外國進口。&nbsp; </p> <p> \t2.構造檢查、重新檢查、竣工檢查或定期檢查合格後，經閒置一年以上，擬裝設或恢復使用。&nbsp; </p> <p> \t3.經禁止使用，擬恢復使用。&nbsp; </p> <p> \t4.固定式鍋爐遷移裝置地點而重新裝設。&nbsp; </p> <p> \t5.擬提升最高使用壓力。&nbsp; </p> <p> \t6.擬變更傳熱面積。 </p>"]}]};
+const HOOK_IMG = "data:image/png;base64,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";
+
+/* ===================== number helpers (App Inventor-compatible) ===================== */
+function isNumber(s){ if(s==null) return false; s=String(s).trim(); if(s==='') return false;
+  const n=Number(s); return !isNaN(n) && isFinite(n); }
+function num(s){ const n=Number(String(s).trim()); return (isNaN(n)||!isFinite(n))?0:n; }
+/* format number as decimal: fixed places, HALF_UP rounding */
+function fmt(value, places){
+  if(value==null || !isFinite(value)) return '';
+  const neg = value<0; let x=Math.abs(value);
+  const f=Math.pow(10,places);
+  let r=Math.round(x*f + 1e-9)/f;
+  return (neg?'-':'') + r.toFixed(places);
+}
+/* App Inventor numeric display: integers w/o decimal, else up to 4 dp, trailing zeros stripped */
+function numStr(v){
+  if(v==null || !isFinite(v)) return '';
+  if(Number.isInteger(v)) return String(v);
+  const neg=v<0; let x=Math.abs(v);
+  let r=Math.round(x*10000 + 1e-9)/10000;
+  if(Number.isInteger(r)) return (neg?'-':'')+String(r);
+  return (neg?'-':'') + r.toString();
+}
+function $(id){ return document.getElementById(id); }
+function val(id){ return $(id).value; }
+function setVal(id,v){ $(id).value=v; }
+
+/* ===================== navigation ===================== */
+let stack=[];
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+  // scroll content to top
+  const sc=$(id).querySelector('.scroll'); if(sc) sc.scrollTop=0;
+}
+function nav(id, title){
+  stack.push({id, title});
+  $('barTitle').textContent = title;
+  $('backBtn').classList.toggle('hidden', stack.length<=1);
+  showScreen(id);
+  location.hash = id;
+}
+function goBack(){
+  if(stack.length<=1) return;
+  stack.pop();
+  const top=stack[stack.length-1];
+  $('barTitle').textContent = top.title;
+  $('backBtn').classList.toggle('hidden', stack.length<=1);
+  showScreen(top.id);
+  location.hash = top.id;
+}
+window.addEventListener('popstate', ()=>{ /* keep simple */ });
+function openUrl(u){ window.open(u, '_blank', 'noopener'); }
+
+/* ===================== dialog / picker / toast ===================== */
+function showDialog(title, msg){
+  $('modal').innerHTML =
+    '<h3></h3><div class="msg"></div><div class="actions"><button onclick="closeDialog()">確定</button></div>';
+  $('modal').querySelector('h3').textContent = title;
+  $('modal').querySelector('.msg').textContent = msg;
+  $('overlay').classList.add('show');
+}
+function showPicker(title, items, cb){
+  let html='<h3></h3><div class="picker-list">';
+  items.forEach((it,i)=>{ html+='<div class="item" data-i="'+i+'"></div>'; });
+  html+='</div><div class="actions"><button onclick="closeDialog()">取消</button></div>';
+  $('modal').innerHTML=html;
+  $('modal').querySelector('h3').textContent=title;
+  const nodes=$('modal').querySelectorAll('.item');
+  nodes.forEach((n,i)=>{ n.textContent=items[i]; n.onclick=()=>{ closeDialog(); cb(i); }; });
+  $('overlay').classList.add('show');
+}
+function closeDialog(){ $('overlay').classList.remove('show'); }
+let toastTimer=null;
+function showToast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+/* ===================== CHAIN 吊鏈計算 ===================== */
+const CHAIN_BREAK_KN=[20.1,31.4,45.2,61.6,80.4,102,126,152,181,212,246,322,407,503,608];
+const CHAIN_DIA_MM=[4,5,6,7,8,9,10,11,12,13,14,16,18,20,22];
+function chainInit(){
+  const sel=$('c_dia'); sel.innerHTML='';
+  CHAIN_DIA_MM.forEach(d=>{ const o=document.createElement('option'); o.value=d; o.textContent=d; sel.appendChild(o); });
+  setVal('c_rated','5000'); setVal('c_hook','50'); setVal('c_falls','2'); setVal('c_sf','5');
+  sel.value='10'; chainDia();
+}
+function chainDia(){
+  const pos=CHAIN_DIA_MM.indexOf(num($('c_dia').value));
+  const kgf=(CHAIN_BREAK_KN[pos]*1000)/9.81;
+  $('c_break').textContent=fmt(kgf,2);
+}
+function chainCalc(){
+  if(!(isNumber(val('c_rated'))&&isNumber(val('c_hook'))&&isNumber(val('c_falls'))&&isNumber(val('c_sf')))){
+    showDialog('錯誤訊息','尚有數值未輸入'); return;
+  }
+  const rated=num(val('c_rated')), hook=num(val('c_hook')), falls=num(val('c_falls')), sf=num(val('c_sf'));
+  const perChain=(rated+hook)/falls;
+  $('c_perChain').textContent='='+fmt(perChain,2)+'(kg)';
+  const ft=num($('c_break').textContent);
+  const s=ft/perChain;
+  $('c_sfResult').textContent='＝'+fmt(s,2);
+  const chk=$('c_check'); const sfStr=val('c_sf').trim();
+  if(s>=sf){
+    chk.className='check pass'; chk.textContent='合格 ≥ '+sfStr;
+    showDialog('計算結果','＝'+fmt(s,2)+' ≥ '+sfStr+'　合格 OK!');
+  }else{
+    chk.className='check fail'; chk.textContent='不合規定 ＜ '+sfStr;
+    showDialog('計算結果','不適用');
+  }
+}
+
+/* ===================== WIRE 鋼索計算 ===================== */
+const WIRE_UNITS=['(kg)','(N)','(lb)','(無材質證明)'];
+function wireInit(){
+  const sel=$('wi_unit'); sel.innerHTML='';
+  WIRE_UNITS.forEach(u=>{ const o=document.createElement('option'); o.value=u; o.textContent=u; sel.appendChild(o); });
+  setVal('wi_d','20'); setVal('wi_rated','15000'); setVal('wi_hook','150');
+  setVal('wi_break','21700'); setVal('wi_falls','4'); setVal('wi_sf','4.5');
+  $('wi_eff').textContent=fmt(0.951,3);
+  sel.value='(kg)'; wireUnit();
+}
+function wireUnit(){
+  const sel=val('wi_unit'); const br=$('wi_break');
+  if(sel==='(無材質證明)'){
+    br.className='break-nomat';
+    const d=num(val('wi_d')); const breaking=(Math.pow(d,2)/20)*1000;
+    setVal('wi_break', fmt(breaking,0));
+  }else{
+    br.className='break-ok';
+  }
+}
+function wireCalc(){
+  if(!(isNumber(val('wi_d'))&&isNumber(val('wi_hook'))&&isNumber(val('wi_break'))
+      &&isNumber(val('wi_falls'))&&isNumber(val('wi_rated'))&&isNumber(val('wi_sf')))){
+    showDialog('錯誤訊息','尚有數值未輸入'); return;
+  }
+  const d=num(val('wi_d')), rated=num(val('wi_rated')), hook=num(val('wi_hook'));
+  const breakInput=num(val('wi_break')), falls=num(val('wi_falls')), sf=num(val('wi_sf'));
+  const eff=(0.98*(1-Math.pow(0.98,falls)))/(falls*(1-0.98));
+  $('wi_eff').textContent=fmt(eff,3);
+  const unit=val('wi_unit'); let breaking;
+  if(unit==='(kg)') breaking=breakInput;
+  else if(unit==='(N)') breaking=breakInput/9.8;
+  else if(unit==='(lb)') breaking=breakInput/2.2;
+  else { breaking=(Math.pow(d,2)/20)*1000; setVal('wi_break', fmt(breaking,0)); }
+  const perRope=(rated+hook)/falls;
+  $('wi_perRope').textContent='＝'+fmt(perRope,1)+'(kg)';
+  const actualSf=(breaking*eff)/perRope;
+  $('wi_actualSf').textContent='＝'+fmt(actualSf,2);
+  const chk=$('wi_check'); const sfStr=val('wi_sf').trim();
+  if(actualSf>sf){
+    chk.className='check pass'; chk.textContent='合格 ＞ '+sfStr;
+    showDialog('計算結果', fmt(actualSf,2)+' ＞ '+sfStr+'　合格 OK!');
+  }else{
+    chk.className='check fail'; chk.textContent='不合規定 ＜ '+sfStr;
+    showDialog('計算結果', fmt(actualSf,2)+' ＜ '+sfStr+'　不合規定');
+  }
+}
+
+/* ===================== RADIUS 荷重試驗計算 ===================== */
+const RADIUS_TESTS=['100%荷重試驗','125%荷重試驗','127%荷重試驗'];
+let r_divisor=1, r_divText='', r_testText2='100%荷重試驗';
+function radiusInit(){
+  const sel=$('r_test'); sel.innerHTML='';
+  RADIUS_TESTS.forEach(t=>{ const o=document.createElement('option'); o.value=t; o.textContent=t; sel.appendChild(o); });
+  setVal('r_R1','5'); setVal('r_R2','6'); setVal('r_L1','3000'); setVal('r_L2','2000');
+  setVal('r_field','2500'); setVal('r_hookField','0');
+  $('r_label1').textContent='現場荷重'; $('r_label2').textContent='吊掛作業半徑';
+  sel.value='100%荷重試驗'; radiusTest();
+}
+function radiusTest(){
+  const sel=val('r_test'); r_testText2=sel;
+  if(sel==='100%荷重試驗'){ r_divisor=1; r_divText=''; }
+  else if(sel==='125%荷重試驗'){ r_divisor=1.25; r_divText='/1.25'; }
+  else if(sel==='127%荷重試驗'){ r_divisor=1.27; r_divText='/1.27'; }
+}
+function radiusSwap(){
+  const checked=$('r_swap').checked;
+  if(checked){
+    $('r_label1').textContent='吊掛作業半徑\n(m)';
+    $('r_label2').textContent='現場荷重\n(kg)';
+    $('r_hookField').style.display='none'; $('r_plus').style.display='none';
+  }else{
+    $('r_label1').textContent='現場荷重\n(kg)';
+    $('r_label2').textContent='吊掛作業半徑\n(m)';
+    $('r_hookField').style.display=''; $('r_plus').style.display='';
+  }
+}
+function radiusClear(){
+  setVal('r_R1',''); setVal('r_L2',''); setVal('r_L1',''); setVal('r_R2','');
+  setVal('r_field',''); setVal('r_hookField','0'); $('r_result').textContent='';
+}
+function radiusCalc(){
+  if(!(isNumber(val('r_R2'))&&isNumber(val('r_L2'))&&isNumber(val('r_field'))
+      &&isNumber(val('r_R1'))&&isNumber(val('r_L1'))&&isNumber(val('r_hookField')))){
+    showToast('有數值未輸入'); return;
+  }
+  const r1=num(val('r_R1')), r2=num(val('r_R2')), l1=num(val('r_L1')), l2=num(val('r_L2'));
+  const field=num(val('r_field')), hook=num(val('r_hookField'));
+  const fieldStr=val('r_field').trim(), hookStr=val('r_hookField').trim();
+  if($('r_swap').checked){
+    if(field>=r1 && field<=r2){
+      const base=l1+(l2-l1)*((field-r1)/(r2-r1));
+      $('r_result').textContent=numStr(r_divisor*base);
+      showToast(r_testText2+'\n吊掛作業半徑：'+fieldStr+'(m)\n荷重物：'+numStr(base)+'(kg)');
+    }
+    if(field<r1) showToast(fieldStr+'不在範圍內(吊掛作業半徑<作業半徑1)');
+    if(field>r2) showToast(fieldStr+'不在範圍內(吊掛作業半徑>作業半徑2)');
+  }else{
+    const adjusted=(field/r_divisor)+hook;
+    if(adjusted<=l1 && adjusted>=l2){
+      const radiusRes=r1+(r2-r1)*((l1-adjusted)/(l1-l2));
+      $('r_result').textContent=numStr(radiusRes);
+      showToast(r_testText2+'\n吊掛作業半徑：'+numStr(radiusRes)+'(m)\n荷重物：'
+        +fieldStr+'(kg)\n吊鉤重量：'+hookStr+'(kg)');
+    }
+    if(adjusted>l1) showToast(numStr(adjusted)+'不在範圍內(現場荷重'+r_divText+'<額定荷重1)');
+    if(adjusted<l2) showToast(numStr(adjusted)+'不在範圍內(現場荷重'+r_divText+'>額定荷重2)');
+  }
+}
+
+/* ===================== WEIGHT 荷重物計算 ===================== */
+const W_CIRCLE='比重(圓形)', W_RECT='比重(矩形)', W_STEEL='型鋼';
+const W_TYPES=[W_CIRCLE,W_RECT,W_STEEL];
+const MAT_NAME=['鐵','鋁','常用混凝土'];
+const MAT_DENS=[7850,2680,2320];
+const HBEAM=[
+ "H-100×50×5t×7t,9.3","H-100×100×6t×8t,17.2","H-125×60×6t×8t,13.2",
+ "H-125×125×6.5t×9t,23.8","H-150×75×5t×7t,14","H-148×100×6t×9t,21.1",
+ "H-150×150×7t×10t,31.5","H-175×90×5t×8t,18.1","H-175×175×7.5t×11t,40.2",
+ "H-198×99×4.5t×7t,18.2","H-200×100×5.5t×8t,21.3","H-194×150×6t×9t,30.6",
+ "H-200×200×8t×12t,49.9","H-200×204×12t×12t,56.2","H-248×124×5t×8t,25.7",
+ "H-250×125×6t×9t,29.6","H-244×175×7t×11t,44.1","H-250×250×9t×14t,72.4",
+ "H-250×255×14t×14t,82.2","H-298×149×5.5t×8t,32","H-300×150×6.5t×9t,36.7",
+ "H-294×200×8t×12t,56.8","H-294×302×12t×12t,84.5","H-300×300×10t×15t,94",
+ "H-300×305×15t×15t,106","H-346×174×6t×9t,41.4","H-350×175×7t×11t,49.6",
+ "H-340×250×9t×14t,79.7","H-344×348×10t×16t,115","H-350×350×12t×19t,137",
+ "H-396×199×7t×11t,56.6","H-400×200×8t×13t,66","H-390×300×10t×16t,107",
+ "H-388×402×15t×15t,140","H-394×398×11t×18t,147","H-400×400×13t×21t,172",
+ "H-400×408×21t×21t,197","H-414×405×18t×28t,232","H-428×407×20t×35t,283",
+ "H-414×405×18t×28t,232","H-498×432×45t×70t,605","H-446×199×8t×12t,66.2",
+ "H-450×200×9t×14t,76","H-440×300×11t×18t,124","H-496×199×9t×14t,79.5",
+ "H-500×200×10t×16t,89.7","H-506×201×11t×19t,103","H-482×300×11t×15t,114",
+ "H-488×300×11t×18t,128","H-596×199×10t×15t,94.6","H-600×200×11t×17t,106",
+ "H-606×201×12t×20t,120","H-582×300×12t×17t,137","H-588×300×12t×20t,151",
+ "H-594×302×14t×23t,175","H-692×300×13t×20t,166","H-700×300×13t×24t,185",
+ "H-792×300×14t×22t,191","H-800×300×14t×26t,210","H-890×299×15t×23t,213",
+ "H-900×300×16t×28t,243","H-912×302×18t×34t,286"
+];
+let w_items=[], w_x=1, w_calcType=W_CIRCLE;
+function weightInit(){
+  const sel=$('w_type'); sel.innerHTML='';
+  W_TYPES.forEach(t=>{ const o=document.createElement('option'); o.value=t; o.textContent=t; sel.appendChild(o); });
+  sel.value=W_CIRCLE; weightApplyType(W_CIRCLE); w_calcType=W_CIRCLE;
+}
+function wShow(id,on){ $(id).style.display = on?'':'none'; }
+function weightType(){ const t=val('w_type'); weightApplyType(t); w_calcType=t; }
+function weightApplyType(type){
+  if(type===W_STEEL){
+    wShow('w_rowCircle',false); wShow('w_rowLen',true); wShow('w_rowWid',false);
+    wShow('w_rowHei',false); wShow('w_rowQty',true);
+    setVal('w_len',''); setVal('w_wid','1'); setVal('w_hei','1'); setVal('w_qty','1'); setVal('w_circle','1');
+    $('w_unitLabel').textContent='kg/m';
+    $('w_btnHBeam').disabled=false; $('w_btnMaterial').disabled=true;
+  }else if(type===W_RECT){
+    wShow('w_rowCircle',false); wShow('w_rowLen',true); wShow('w_rowWid',true);
+    wShow('w_rowHei',true); wShow('w_rowQty',true);
+    setVal('w_len',''); setVal('w_wid',''); setVal('w_hei',''); setVal('w_qty','1'); setVal('w_circle','1');
+    $('w_unitLabel').textContent='kg/m^3';
+    $('w_btnHBeam').disabled=true; $('w_btnMaterial').disabled=false;
+  }else{
+    wShow('w_rowCircle',true); wShow('w_rowLen',true); wShow('w_rowWid',false);
+    wShow('w_rowHei',false); wShow('w_rowQty',true);
+    setVal('w_len',''); setVal('w_wid','1'); setVal('w_hei','1'); setVal('w_qty','1'); setVal('w_circle','');
+    $('w_unitLabel').textContent='kg/m^3';
+    $('w_btnHBeam').disabled=true; $('w_btnMaterial').disabled=false;
+  }
+}
+function weightPickHBeam(){
+  const names=HBEAM.map(h=>h.split(',')[0]);
+  showPicker('選擇 H 型鋼', names, i=>{ setVal('w_unit', HBEAM[i].split(',')[1]); });
+}
+function weightPickMaterial(){
+  showPicker('選擇材質', MAT_NAME, i=>{ setVal('w_unit', numStr(MAT_DENS[i])); });
+}
+function weightCustom(){
+  setVal('w_unit','');
+  if(w_calcType===W_STEEL){ setVal('w_len',''); setVal('w_wid','1'); setVal('w_hei','1'); setVal('w_qty','1'); setVal('w_circle','1'); }
+  else if(w_calcType===W_RECT){ setVal('w_len',''); setVal('w_wid',''); setVal('w_hei',''); setVal('w_qty','1'); setVal('w_circle','1'); }
+  else { setVal('w_len',''); setVal('w_wid','1'); setVal('w_hei','1'); setVal('w_qty','1'); setVal('w_circle',''); }
+}
+function weightCalc(){
+  const unitStr=val('w_unit');
+  if(!(isNumber(val('w_len'))&&isNumber(val('w_wid'))&&isNumber(val('w_hei'))
+      &&isNumber(val('w_qty'))&&isNumber(unitStr)&&isNumber(val('w_circle')))){
+    showToast('請輸入材質、圓、長、寬、高、數量'); return;
+  }
+  const unit=num(unitStr), len=num(val('w_len')), wid=num(val('w_wid')), hei=num(val('w_hei')),
+    qty=num(val('w_qty')), cir=num(val('w_circle'));
+  const lenS=val('w_len').trim(), widS=val('w_wid').trim(), heiS=val('w_hei').trim(),
+    qtyS=val('w_qty').trim(), cirS=val('w_circle').trim();
+  let formula, subtotal;
+  if(w_calcType===W_STEEL){
+    formula=numStr(unit)+'x'+lenS+'x'+qtyS+'='; subtotal=unit*len*qty;
+  }else if(w_calcType===W_RECT){
+    formula=numStr(unit)+'x'+lenS+'x'+widS+'x'+heiS+'x'+qtyS+'='; subtotal=unit*len*wid*hei*qty;
+  }else{
+    formula=numStr(unit)+'x'+lenS+'x'+qtyS+'xπx'+cirS+'^2/4='; subtotal=(unit*len*Math.pow(cir,2)*qty*3.1415926)/4;
+  }
+  w_items.push({tag:w_x, formula, subtotal});
+  weightRefresh();
+  $('w_new').textContent='增加計算結果，第：'+w_x+'項';
+  w_x++;
+}
+function weightRefresh(){
+  let s='';
+  w_items.forEach(it=>{ s = (it.tag+'. '+it.formula+numStr(it.subtotal)+' kg\n') + s; });
+  $('w_list').textContent=s;
+}
+function weightSum(){
+  let total=0; w_items.forEach(it=>total+=it.subtotal);
+  $('w_sum').textContent='總重量為：'+numStr(total)+'kg';
+}
+function weightDelete(){
+  if(w_items.length===0){ showToast('沒有可刪除的項目'); return; }
+  const labels=w_items.map(it=>it.tag+'. '+it.formula+numStr(it.subtotal)+' kg');
+  showPicker('刪除單項', labels, i=>{ w_items.splice(i,1); weightRefresh(); $('w_sum').textContent=''; });
+}
+function weightClearAll(){
+  w_items=[]; $('w_list').textContent=''; $('w_new').textContent=''; $('w_sum').textContent='';
+}
+function weightHelp(){
+  showDialog('說明',
+    '1.選擇好類型及材質後(比重除了自訂外會自動帶出)，點選"計算"後會於下方顯示結果。\n'
+    +'2.點選"加總"可以把目前計算結果加總起來。\n'
+    +'3.如果有計算結果不想加總的，可以選擇"刪(單項)"再行加總。\n'
+    +'4.點選"清除"將把所有計算結果刪除。');
+}
+
+/* ===================== HOOK 吊鉤強度計算 ===================== */
+const TAN60=Math.tan(60*Math.PI/180);
+const HOOK_NAME=[
+ "2008年慶亨3噸SG","2011年慶亨5噸SK","2006年慶亨5噸HE","2012年慶亨7.5噸SG",
+ "2006年慶亨10噸SH","2012年慶亨10噸SN","2010年慶亨20噸AH","2010年慶亨20噸SI",
+ "2007年慶亨60噸SB","2011年發力7噸"
+];
+const HOOK_DATA=[
+ "3000,6,3.8,1.2,5.7,3.8,1.2,5.2,7000,3",
+ "5000,7.5,4.8,1.6,7.5,4.8,1.6,6.8,7000,3",
+ "5000,6.2,4.5,2.3,6.7,4.5,2.3,6,7000,3",
+ "7500,8.5,6.1,2.2,8.5,6.1,2.2,7.7,7000,3",
+ "10000,10,6.7,3.2,10,6.2,3.2,9.5,7000,3",
+ "10000,10,7.2,3,10,6.7,3,9.5,7000,3",
+ "20000,14,9.8,3.8,14,9.4,3.8,13,10000,3",
+ "20000,14,10,3.8,14,9.5,3.8,13,7000,3",
+ "60000,18,13.8,5.6,19.3,13.6,5.6,18,10000,3",
+ "7000,9.5,5.8,2.7,6.87,5.2,2.1,6,10000,3"
+];
+function hookInit(){
+  $('hookImg').src=HOOK_IMG;
+  setVal('h_Q','4950'); setVal('h_d','9.4');
+  setVal('h_B1','5.3'); setVal('h_b1','1.6'); setVal('h_h1','7.7');
+  setVal('h_B2','5.2'); setVal('h_b2','1.6'); setVal('h_h2','6.2');
+  setVal('h_tensile','7000'); setVal('h_sf','3');
+}
+function hookPickDb(){
+  showPicker('吊鉤資料庫', HOOK_NAME, which=>{
+    const v=HOOK_DATA[which].split(',');
+    setVal('h_Q',v[0]); setVal('h_d',v[1]);
+    setVal('h_B1',v[2]); setVal('h_b1',v[3]); setVal('h_h1',v[4]);
+    setVal('h_B2',v[5]); setVal('h_b2',v[6]); setVal('h_h2',v[7]);
+    setVal('h_tensile',v[8]); setVal('h_sf',v[9]);
+    showDialog('', '已帶入資料：'+HOOK_NAME[which]+'\n請按計算確認結果');
+  });
+}
+function hookMat(){
+  showDialog('說明',
+    '無材質證明的請用4500計算\nS45C無熱處理使用5800計算\nS45C有熱處理使用7000計算\nSCM44用10000計算\n其他請參考該材質之標準抗拉強度');
+}
+function hookAllNumbers(){
+  return isNumber(val('h_tensile'))&&isNumber(val('h_sf'))&&isNumber(val('h_Q'))&&isNumber(val('h_d'))
+    &&isNumber(val('h_B1'))&&isNumber(val('h_b1'))&&isNumber(val('h_h1'))&&isNumber(val('h_B2'))
+    &&isNumber(val('h_b2'))&&isNumber(val('h_h2'));
+}
+function hookRow(container,label,value,unit){
+  const row=document.createElement('div'); row.className='res-row';
+  const rl=document.createElement('div'); rl.className='rl'; rl.textContent=label;
+  const rv=document.createElement('div'); rv.className='rv'; rv.textContent=fmt(value,2);
+  const ru=document.createElement('div'); ru.className='ru'; ru.textContent=unit;
+  row.appendChild(rl); row.appendChild(rv); row.appendChild(ru); container.appendChild(row);
+}
+function hookCalc(){
+  if(!hookAllNumbers()){ showDialog('錯誤訊息','尚有數值未輸入'); return; }
+  const Q=num(val('h_Q')), d=num(val('h_d')), B1=num(val('h_B1')), b1=num(val('h_b1')), h1=num(val('h_h1'));
+  const B2=num(val('h_B2')), b2=num(val('h_b2')), h2=num(val('h_h2'));
+  const tensile=num(val('h_tensile')), sf=num(val('h_sf')), sfStr=val('h_sf').trim();
+  // 第一斷面 A-A
+  const A1=(B1+b1)*h1/2;
+  const e1=h1*(B1+2*b1)/(3*(B1+b1));
+  const e2=h1-e1;
+  const I1=(Math.pow(h1,3)*(Math.pow(B1+b1,2)+2*B1*b1))/(36*(B1+b1));
+  const Z1=I1/e1, Z2=I1/e2;
+  const M1=Q*(d/2+e1);
+  const bt1=M1/Z1+Q/A1;
+  const bc1=Math.abs(Q/A1-M1/Z2);
+  const sf1=tensile/Math.max(bc1,bt1);
+  const body1=$('h_body1'); body1.innerHTML='';
+  hookRow(body1,'斷面積 A₁',A1,'cm²'); hookRow(body1,'中性軸 e₁',e1,'cm');
+  hookRow(body1,'中性軸 e₂',e2,'cm'); hookRow(body1,'慣性矩 I₁',I1,'cm⁴');
+  hookRow(body1,'斷面模數 Z₁',Z1,'cm³'); hookRow(body1,'斷面模數 Z₂',Z2,'cm³');
+  hookRow(body1,'彎矩 M₁',M1,'kg-cm'); hookRow(body1,'拉應力 σt₁',bt1,'kg/cm²');
+  hookRow(body1,'壓應力 σc₁',bc1,'kg/cm²'); hookRow(body1,'安全係數 SF₁',sf1,'');
+  const r1=(sf1>sf)?('>'+sfStr+'..OK'):('<'+sfStr+'..不合規定');
+  const bd1=$('h_badge1'); bd1.className='badge-res '+(sf1>sf?'pass':'fail'); bd1.textContent=(sf1>sf?'合格':'不合規定');
+  // 第二斷面 B-B
+  const A2=(B2+b2)*h2/2;
+  const e3=h2*(B2+2*b2)/(3*(B2+b2));
+  const e4=h2-e3;
+  const I2=(Math.pow(h2,3)*(Math.pow(B2+b2,2)+2*B2*b2))/(36*(B2+b2));
+  const Z3=I2/e3, Z4=I2/e4;
+  const M2=(Q/2)*TAN60*(d/2+e3);
+  const bt2=M2/Z3+(Q*TAN60)/(2*A2);
+  const bc2=Math.abs((Q*TAN60)/(2*A2)-M2/Z4);
+  const sf2=tensile/Math.max(bc2,bt2);
+  const body2=$('h_body2'); body2.innerHTML='';
+  hookRow(body2,'斷面積 A₂',A2,'cm²'); hookRow(body2,'中性軸 e₃',e3,'cm');
+  hookRow(body2,'中性軸 e₄',e4,'cm'); hookRow(body2,'慣性矩 I₂',I2,'cm⁴');
+  hookRow(body2,'斷面模數 Z₃',Z3,'cm³'); hookRow(body2,'斷面模數 Z₄',Z4,'cm³');
+  hookRow(body2,'彎矩 M₂',M2,'kg-cm'); hookRow(body2,'拉應力 σt₂',bt2,'kg/cm²');
+  hookRow(body2,'壓應力 σc₂',bc2,'kg/cm²'); hookRow(body2,'安全係數 SF₂',sf2,'');
+  const r2=(sf2>sf)?('>'+sfStr+'..OK'):('<'+sfStr+'..不合規定');
+  const bd2=$('h_badge2'); bd2.className='badge-res '+(sf2>sf?'pass':'fail'); bd2.textContent=(sf2>sf?'合格':'不合規定');
+
+  showDialog('計算結果',
+    '第一斷面檢核結果：\n'+fmt(sf1,2)+r1+'\n第二斷面檢核結果：\n'+fmt(sf2,2)+r2);
+}
+
+/* ===================== QUESTION 常見問題 ===================== */
+let q_cats=[], q_catIndex=0, q_no=1;
+function questionInit(){
+  q_cats = (FAQ_DATA && FAQ_DATA.categories) ? FAQ_DATA.categories : [];
+  const sel=$('q_cat'); sel.innerHTML='';
+  q_cats.forEach((c,i)=>{ const o=document.createElement('option'); o.value=i;
+    o.textContent=c.name+'('+c.q.length+')'; sel.appendChild(o); });
+  q_catIndex=0; q_no=1; qRefresh();
+}
+function qCurr(){ return q_cats[q_catIndex]; }
+function qCat(){ q_catIndex=parseInt(val('q_cat'),10); q_no=1; qRefresh(); }
+function qRefresh(){
+  const c=qCurr(); if(!c || c.q.length===0) return;
+  const i=q_no-1;
+  $('q_qn').textContent=q_no+':'; $('q_an').textContent=q_no+':';
+  $('q_q').innerHTML=c.q[i]||''; $('q_a').innerHTML=(i<c.a.length?c.a[i]:'')||'';
+}
+function qPrev(){ const c=qCurr(); if(!c)return; q_no--; if(q_no<1)q_no=c.q.length; qRefresh(); }
+function qNext(){ const c=qCurr(); if(!c)return; q_no++; if(q_no>c.q.length)q_no=1; qRefresh(); }
+
+/* ===================== boot ===================== */
+chainInit(); wireInit(); radiusInit(); weightInit(); hookInit(); questionInit();
+nav('s_first','危險性機械攜帶工具');
+$('backBtn').classList.add('hidden');
+</script>
+</body>
+</html>
